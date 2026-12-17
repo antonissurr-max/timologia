@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-src blob:; object-src blob:; connect-src https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Τιμολόγια & ΦΠΑ</title>
 <style>
 :root{--ink:#1d2733;--mute:#5a6b7d;--line:#e3e8ef;--bg:#f4f6f9;--brand:#1f3a5f;--soft:#e8eef5;--pay:#b42318;--credit:#027a48;--tot:#fff8e1;--warn:#fff4e5}
@@ -10,6 +15,7 @@
 [hidden]{display:none!important}
 body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:14px}
 .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+.ver{text-align:center;color:var(--mute);font-size:12px;padding:0 0 24px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 h1{font-size:22px;margin:0} h2{font-size:16px;margin:30px 0 10px} h3{font-size:15px;margin:0 0 10px}
 .card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
@@ -213,7 +219,9 @@ label.chk input{width:auto;margin:0}
 
 <div class="msg" id="msg"></div>
 
+<footer class="ver" id="ver"></footer>
 <script>
+const VERSION = "1.1 · 17/12/2026";
 "use strict";
 const KEY = "timologia_v1", BKEY = "timologia_lastBackup", SKEY = "timologia_settings", DKEY = "timologia_deleted";
 const CATS = ["Εμπορεύματα", "Υπηρεσίες τρίτων", "Ενοίκιο", "Ρεύμα / Νερό", "Τηλεφωνία / Ίντερνετ", "Καύσιμα / Μετακινήσεις", "Αναλώσιμα / Γραφική ύλη", "Εξοπλισμός", "Γεύματα / Φιλοξενία", "Πωλήσεις", "Άλλο"];
@@ -536,30 +544,33 @@ async function handleFiles(files) {
 }
 
 async function readDocs(docs) {
-  let i = 0;
-  for (const f of docs) {
-    i++;
+  let done = 0, next = 0;
+  const show = () => { if (!curPending && !editId && pending.length) loadPending(pending[0].tmp); else renderQueue(); };
+  const one = async f => {
     const fileId = uid();
     let blob = f, type = f.type || "application/pdf";
     if (kind(f) === "img") { const j = await shrinkImage(f); blob = j; type = j.type; }
     await idb.put(fileId, {name: f.name, type, blob});
-    if (!settings.apiKey) {
-      pending.push(blankPending({fileId, fileName: f.name, warn: "Συμπλήρωσε τα στοιχεία βλέποντας το έγγραφο δίπλα (χωρίς κλειδί Claude δεν διαβάζεται αυτόματα)"}));
-      if (!curPending && !editId) loadPending(pending[0].tmp); else renderQueue();
-      continue;
-    }
-    $("#progress").textContent = `Διαβάζω ${i} από ${docs.length}: ${f.name}…`;
+    if (!settings.apiKey) return [blankPending({fileId, fileName: f.name, warn: "Συμπλήρωσε τα στοιχεία βλέποντας το έγγραφο δίπλα (χωρίς κλειδί Claude δεν διαβάζεται αυτόματα)"})];
     try {
-      const out = await aiRead(blob, type);
-      const got = fromAi(out, fileId, f.name);
-      pending.push(...(got.length ? got : [blankPending({fileId, fileName: f.name, warn: "Δεν βρέθηκε τιμολόγιο στο αρχείο"})]));
+      const got = fromAi(await aiRead(blob, type), fileId, f.name);
+      return got.length ? got : [blankPending({fileId, fileName: f.name, warn: "Δεν βρέθηκε τιμολόγιο στο αρχείο"})];
     } catch (err) {
-      pending.push(blankPending({fileId, fileName: f.name, warn: "Δεν διαβάστηκε αυτόματα: " + err.message}));
+      return [blankPending({fileId, fileName: f.name, warn: "Δεν διαβάστηκε αυτόματα: " + err.message})];
     }
-    if (!curPending && !editId) loadPending(pending[0].tmp); else renderQueue();
-  }
+  };
+  const progress = () => $("#progress").textContent = settings.apiKey && done < docs.length ? `Διαβάζω τα έγγραφα: ${done} από ${docs.length} έτοιμα…` : "";
+  progress();
+  const worker = async () => {   // 3 έγγραφα ταυτόχρονα
+    while (next < docs.length) {
+      const f = docs[next++];
+      pending.push(...await one(f));
+      done++; progress(); show();
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(3, docs.length)}, worker));
   $("#progress").textContent = "";
-  if (!curPending && !editId && pending.length) loadPending(pending[0].tmp);
+  show();
 }
 
 function blankPending(x) {
@@ -585,7 +596,7 @@ const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.
 // ---------- διάβασμα με Claude ----------
 const SCHEMA = {type: "object", additionalProperties: false, required: ["invoices"], properties: {invoices: {type: "array", items: {
   type: "object", additionalProperties: false,
-  required: ["kind", "number", "date", "issuer_name", "issuer_afm", "recipient_name", "recipient_afm", "category", "lines", "note"],
+  required: ["kind", "number", "date", "issuer_name", "issuer_afm", "recipient_name", "recipient_afm", "category", "lines", "total", "note"],
   properties: {
     category: {type: "string", enum: CATS},
     kind: {type: "string", enum: ["τιμολόγιο", "πιστωτικό", "απόδειξη", "άλλο"]},
@@ -593,18 +604,29 @@ const SCHEMA = {type: "object", additionalProperties: false, required: ["invoice
     issuer_name: {type: "string"}, issuer_afm: {type: "string"}, recipient_name: {type: "string"}, recipient_afm: {type: "string"},
     lines: {type: "array", items: {type: "object", additionalProperties: false, required: ["vat_rate", "net", "vat"],
       properties: {vat_rate: {type: "number"}, net: {type: "number"}, vat: {type: "number"}}}},
+    total: {type: "number", description: "συνολική αξία (καθαρή + ΦΠΑ) όπως γράφεται στο παραστατικό"},
     note: {type: "string"}}}}}};
 const PROMPT = `Διάβασε το συνημμένο παραστατικό (ελληνικό τιμολόγιο, απόδειξη ή πιστωτικό) και βγάλε τα στοιχεία του.
 - Ένα στοιχείο στο "invoices" για κάθε διαφορετικό παραστατικό στο αρχείο (συνήθως ένα). Αν το ίδιο παραστατικό εμφανίζεται ξανά (αντίγραφο, δεύτερη σελίδα, απόσπασμα, συνέχεια), το γράφεις μία φορά.
 - "lines": μία γραμμή για κάθε συντελεστή ΦΠΑ (ποτέ δύο γραμμές με τον ίδιο συντελεστή, ποτέ γραμμή με το γενικό σύνολο), με καθαρή αξία ("net") και ποσό ΦΠΑ ("vat") σε ευρώ, ως αριθμούς (π.χ. 1234.5). Πάρε τα σύνολα ανά συντελεστή από την ανάλυση ΦΠΑ του παραστατικού, όχι από κάθε είδος.
 - Ποσά πάντα θετικά, και στα πιστωτικά ("kind": "πιστωτικό").
+- "total": η συνολική αξία του παραστατικού (καθαρή αξία + ΦΠΑ) όπως είναι τυπωμένη, πριν από παρακρατήσεις ή κρατήσεις· 0 αν δεν φαίνεται. Μην την υπολογίζεις εσύ από τις γραμμές.
 - "date": ημερομηνία έκδοσης σε μορφή YYYY-MM-DD.
 - ΑΦΜ: μόνο τα 9 ψηφία, χωρίς "EL".
 - Εκδότης ("issuer") είναι αυτός που εκδίδει το παραστατικό· λήπτης/πελάτης ("recipient") αυτός που το παραλαμβάνει.
 - "category": η πιο ταιριαστή κατηγορία από τη λίστα, με βάση το τι αγοράστηκε ή πουλήθηκε.
 - Ό,τι δεν φαίνεται καθαρά, άφησέ το κενό ("" ή 0) και γράψε στο "note" τι λείπει ή τι είναι αμφίβολο. Μη μαντεύεις.`;
 
-async function aiRead(blob, type) {
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function aiRead(blob, type, attempt = 0) {   // αν το Claude είναι φορτωμένο, ξαναδοκιμάζει μόνο του
+  try { return await aiReadOnce(blob, type); }
+  catch (err) {
+    if (!err.retry || attempt >= 3) throw err;
+    await sleep([4000, 10000, 20000][attempt]);
+    return aiRead(blob, type, attempt + 1);
+  }
+}
+async function aiReadOnce(blob, type) {
   const data = await toB64(blob);
   const block = type === "application/pdf"
     ? {type: "document", source: {type: "base64", media_type: "application/pdf", data}}
@@ -619,11 +641,11 @@ async function aiRead(blob, type) {
         output_config: {effort: "low", format: {type: "json_schema", schema: SCHEMA}},
         messages: [{role: "user", content: [block, {type: "text", text: PROMPT}]}]})
     });
-  } catch { throw new Error("δεν υπάρχει σύνδεση με το ίντερνετ"); }
+  } catch { throw Object.assign(new Error("δεν υπάρχει σύνδεση με το ίντερνετ"), {retry: true}); }
   const j = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401) throw new Error("το κλειδί Claude δεν είναι σωστό (Ρυθμίσεις)");
-    if (res.status === 429) throw new Error("πολλά αιτήματα μαζί, δοκίμασε σε λίγο");
+    if (res.status === 429 || res.status === 529 || res.status >= 500) throw Object.assign(new Error("το Claude είναι φορτωμένο, δοκίμασε σε λίγο"), {retry: true});
     throw new Error(j.error?.message || "σφάλμα " + res.status);
   }
   if (j.stop_reason === "refusal") throw new Error("το Claude δεν το επεξεργάστηκε");
@@ -645,13 +667,16 @@ function fromAi(out, fileId, fileName) {
     if (inv.note) warn.push(inv.note);
     const sign = inv.kind === "πιστωτικό" ? -1 : 1, prev = afm && lastBy("afm", afm);
     const lines = inv.lines?.length ? inv.lines : [{vat_rate: 24, net: 0, vat: 0}];
+    const sum = lines.reduce((s, l) => s + Math.round(Math.abs(l.net) * 100) + Math.round(Math.abs(l.vat) * 100), 0), tot = Math.round(Math.abs(inv.total || 0) * 100);
+    const sumWarn = tot > 0 && Math.abs(sum - tot) > 5;
+    if (sumWarn) warn.push(`Τα ποσά (${num(sum)} €) δεν βγάζουν το σύνολο του παραστατικού (${num(tot)} €): έλεγξέ τα`);
     for (const l of lines) {
       const net = Math.round(Math.abs(l.net) * 100) * sign, vat = Math.round(Math.abs(l.vat) * 100) * sign;
       const rate = RATES.includes(l.vat_rate) ? l.vat_rate : snapRate(net, vat);
       res.push(blankPending({type, date: /^\d{4}-\d{2}-\d{2}$/.test(inv.date) ? inv.date : "", no: inv.number || "", party: party || "", afm: afm || "",
         net: num(net), rate, vat: num(vat), notes: inv.kind === "πιστωτικό" ? "Πιστωτικό" : inv.kind === "απόδειξη" ? "Απόδειξη" : "",
         cat: prev?.cat || (inv.category !== "Άλλο" ? inv.category : "") || "", nd: type === "Έξοδο" && !!prev?.nd,
-        fileId, fileName, warn: warn.join(" · "), typeWarn: !own || (iAfm !== own && rAfm !== own)}));
+        fileId, fileName, warn: warn.join(" · "), sumWarn, typeWarn: !own || (iAfm !== own && rAfm !== own)}));
     }
   }
   return res;
@@ -849,7 +874,7 @@ function runCompare(list, fileName) {
 $("#mapModal").addEventListener("click", e => { if (e.target.id === "mapModal") { closeModal("mapModal"); tableCtx?.done?.(); } });
 
 // ---------- λίστα εγγράφων που περιμένουν ----------
-const needsLook = p => problems(p).length || p.typeWarn || isDup({id: "", ...asRow(p)}) || pendingDup(p);
+const needsLook = p => problems(p).length || p.typeWarn || p.sumWarn || isDup({id: "", ...asRow(p)}) || pendingDup(p);
 function problems(p) {
   const w = [], net = cents(p.net), vat = cents(p.vat);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) w.push("ημερομηνία");
@@ -1171,6 +1196,9 @@ async function fsInit() {
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal.on").forEach(m => closeModal(m.id)); });
 
 resetForm(); render(); fsInit();
+$("#ver").textContent = "Τιμολόγια & ΦΠΑ · έκδοση " + VERSION;
+navigator.storage?.persist?.().catch(() => {});   // ζητά από τον browser να μη σβήνει ποτέ τα δεδομένα
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>
