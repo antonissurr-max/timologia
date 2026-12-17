@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Τιμολόγια & ΦΠΑ</title>
+<style>
+:root{--ink:#1d2733;--mute:#5a6b7d;--line:#e3e8ef;--bg:#f4f6f9;--brand:#1f3a5f;--soft:#e8eef5;--pay:#b42318;--credit:#027a48;--tot:#fff8e1;--warn:#fff4e5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:22px;margin:0} h2{font-size:16px;margin:30px 0 10px} h3{font-size:15px;margin:0 0 10px}
+.card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}}
+label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.span2{grid-column:span 2}
+input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e3;border-radius:6px;background:#fff;color:var(--ink);min-width:0}
+input:focus,select:focus{outline:2px solid #9db6d6;border-color:#9db6d6}
+button{font:inherit;background:var(--brand);color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
+button.light{background:var(--soft);color:var(--brand)}
+button:hover{filter:brightness(1.08)} button:disabled{opacity:.5;cursor:default}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--mute);margin:10px 0 0}
+.toggle{display:flex;border:1px solid #cfd8e3;border-radius:6px;overflow:hidden}
+.toggle input{display:none}
+.toggle span{padding:8px 14px;cursor:pointer;color:var(--mute);background:#fff}
+.toggle input:checked+span{background:var(--brand);color:#fff}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+th{background:var(--brand);color:#fff;text-align:left;padding:8px 10px;font-weight:600;font-size:13px}
+th.n,td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td{padding:7px 10px;border-bottom:1px solid var(--line)}
+tr.tot td{font-weight:700;background:var(--tot)}
+tr.sel td{background:#eef4fb}
+tr.click{cursor:pointer} tr.click:hover td{background:#f6f9fc}
+.pay{color:var(--pay)} .credit{color:var(--credit)}
+.tag{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--soft);color:var(--brand);white-space:nowrap}
+.tag.out{background:#e7f6ec;color:var(--credit)}
+.icon{background:none;color:var(--mute);padding:2px 6px;font-size:15px}
+.icon:hover{color:var(--brand)} .icon.del:hover{color:var(--pay)}
+.msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.msg.on{opacity:1}
+.warnbox{background:var(--warn);border:1px solid #f5c26b;border-radius:8px;padding:10px 14px;margin-bottom:14px;display:none}
+.empty{padding:20px;text-align:center;color:var(--mute);background:#fff;border-radius:10px}
+.legend{font-size:12px;color:var(--mute);margin-top:8px}
+/* ανέβασμα */
+.drop{border:2px dashed #b8c6d8;border-radius:10px;padding:22px;text-align:center;background:#fff;color:var(--mute);margin-bottom:16px;cursor:pointer}
+.drop b{color:var(--brand)} .drop.over{border-color:var(--brand);background:#eef4fb}
+body.dragging .drop{border-color:var(--brand);background:#eef4fb}
+/* φόρμα + προβολή εγγράφου */
+.ed{display:grid;grid-template-columns:1fr;gap:16px}
+.ed.withprev{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.ed.withprev .grid{grid-template-columns:repeat(2,1fr)}
+.fwarn{font-size:12px;color:#9a3412;margin-top:10px}
+.fwarn:empty{display:none}
+#queue{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#queue:empty{display:none}
+.qi{border:1px solid var(--line);border-radius:16px;padding:4px 10px;font-size:12px;cursor:pointer;background:#fff;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi:hover{border-color:#9db6d6} .qi.bad{border-color:#f3c5c0;background:#fff8f7}
+.qi.cur{background:var(--brand);color:#fff;border-color:var(--brand)}
+.preview{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fafbfc;min-height:420px;display:flex;flex-direction:column}
+.preview .pt{padding:6px 10px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preview iframe,.preview img{border:0;width:100%;flex:1;min-height:560px;object-fit:contain;background:#fff}
+.progress{font-size:13px;color:var(--brand);margin:4px 0 8px}
+.progress:empty{display:none}
+.fsbadge{font-size:12px;padding:7px 10px;border-radius:6px;background:#e7f6ec;color:var(--credit);white-space:nowrap}
+.fsbadge.off{background:var(--warn);color:#9a3412;cursor:pointer;border:1px solid #f5c26b}
+label.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink);align-self:end;padding-bottom:9px}
+label.chk input{width:auto;margin:0}
+.tag.nd{background:#fdecea;color:var(--pay)}
+.sub{font-size:11px;color:var(--mute)}
+.listbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.listbar input{flex:1;min-width:220px}
+.cmp h4{margin:18px 0 6px;font-size:14px}
+.cmp table{font-size:12px;box-shadow:none}
+.cmpsum{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.cmpsum div{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:13px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,32,.45);display:none;align-items:center;justify-content:center;z-index:40;padding:20px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:12px;padding:22px;width:min(760px,100%);max-height:92vh;overflow:auto}
+.modal .box.wide{width:min(1000px,100%);height:90vh;display:flex;flex-direction:column}
+.modal .box.wide iframe,.modal .box.wide img{flex:1;border:0;width:100%;object-fit:contain}
+.mapgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.small{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Τιμολόγια & ΦΠΑ</h1>
+    <div class="bar">
+      <span class="fsbadge" id="fsBadge" hidden></span>
+      <button class="light" id="settingsBtn">Ρυθμίσεις</button>
+      <button class="light" id="backupBtn" title="Αποθηκεύει όλα τα τιμολόγια και τα αρχεία τους σε ένα αρχείο">Αντίγραφο ασφαλείας</button>
+      <button class="light" id="restoreBtn" title="Φορτώνει τιμολόγια από αντίγραφο ασφαλείας">Επαναφορά</button>
+      <input type="file" id="restoreFile" accept=".json" hidden>
+    </div>
+  </header>
+
+  <div class="warnbox" id="backupWarn">Τα τιμολόγια αποθηκεύονται μόνο σε αυτόν τον υπολογιστή και σε αυτόν τον browser. Κράτα αντίγραφο ασφαλείας μία φορά τον μήνα.
+    <button class="light" style="margin-left:8px;padding:5px 10px" onclick="backup()">Αντίγραφο τώρα</button></div>
+  <div class="warnbox" id="setupWarn">Για αυτόματο διάβασμα των PDF και φωτογραφιών βάλε το ΑΦΜ της επιχείρησης και το κλειδί Claude στις
+    <a href="#" onclick="openSettings();return false">Ρυθμίσεις</a>. Χωρίς κλειδί, το αρχείο ανοίγει δίπλα στη φόρμα και τα στοιχεία τα γράφεις εσύ.</div>
+
+  <div class="drop" id="drop">
+    <b>Σύρε εδώ τιμολόγια</b> ή <b>κάνε κλικ για επιλογή</b><br>
+    <span class="small">PDF, φωτογραφίες (JPG, PNG), Excel (.xlsx) ή CSV · και πολλά μαζί</span>
+    <input type="file" id="files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.xlsx,.csv,application/pdf,image/*" hidden>
+  </div>
+
+  <div class="card" id="editor">
+    <div class="bar" style="justify-content:space-between;margin-bottom:6px">
+      <h3 id="edTitle" style="margin:0">Καταχώριση τιμολογίου</h3>
+      <div class="bar" id="qBtns" hidden><button class="light" id="qClear">Απόρριψη όλων</button><button class="light" id="qSaveAll">Καταχώριση όλων</button></div>
+    </div>
+    <div class="progress" id="progress"></div>
+    <div id="queue"></div>
+    <div class="ed" id="ed">
+      <div>
+        <form id="f" autocomplete="off">
+          <div class="grid">
+            <label>Τύπος
+              <div class="toggle">
+                <label><input type="radio" name="type" value="Έξοδο" checked><span>Έξοδο (αγορά)</span></label>
+                <label><input type="radio" name="type" value="Έσοδο"><span>Έσοδο (πώληση)</span></label>
+              </div>
+            </label>
+            <label>Ημερομηνία<input type="date" name="date" required></label>
+            <label>Αρ. τιμολογίου<input name="no"></label>
+            <label>ΑΦΜ<input name="afm" inputmode="numeric"></label>
+            <label class="span2">Προμηθευτής / Πελάτης<input name="party" required list="parties"></label>
+            <label>Καθαρή αξία €<input name="net" required inputmode="decimal" placeholder="0,00"></label>
+            <label>ΦΠΑ %<select name="rate"><option>24</option><option>13</option><option>6</option><option>17</option><option>9</option><option>4</option><option>0</option></select></label>
+            <label>ΦΠΑ €<input name="vat" inputmode="decimal" placeholder="αυτόματο"></label>
+            <label>Σύνολο €<input name="total" disabled placeholder="–"></label>
+            <label class="span2">Κατηγορία<input name="cat" list="cats" placeholder="π.χ. Ενοίκιο, Αναλώσιμα"></label>
+            <label class="span2 chk" id="ndWrap"><input type="checkbox" name="nd"> Το ΦΠΑ αυτού του εξόδου δεν εκπίπτει</label>
+            <label>Ημ/νία εξόφλησης<input type="date" name="paid" title="Προαιρετικό: πότε πληρώθηκε"></label>
+            <label>Σημειώσεις<input name="notes"></label>
+          </div>
+          <div class="fwarn" id="fwarn"></div>
+          <div class="bar" style="margin-top:12px">
+            <button type="submit" id="saveBtn">Καταχώριση</button>
+            <button type="button" class="light" id="skipBtn" hidden title="Αφαιρεί αυτό το τιμολόγιο χωρίς να το καταχωρήσει">Απόρριψη</button>
+            <button type="button" class="light" id="cancelBtn" hidden>Ακύρωση</button>
+          </div>
+          <datalist id="parties"></datalist><datalist id="cats"></datalist>
+        </form>
+        <p class="hint">Ανέβασε έγγραφο και τα πεδία συμπληρώνονται μόνα τους· ή γράψ' τα εσύ. Τιμολόγιο με δύο συντελεστές ΦΠΑ: μία καταχώριση για κάθε συντελεστή. Πιστωτικό: αρνητικά ποσά.</p>
+      </div>
+      <div class="preview" id="preview" hidden><div class="pt" id="prevTitle"></div><div id="prevBody" style="flex:1;display:flex"></div></div>
+    </div>
+  </div>
+
+  <h2>Σύνοψη ΦΠΑ</h2>
+  <div class="bar" style="margin-bottom:10px">
+    <select id="year"></select>
+    <select id="view"><option value="m">Ανά μήνα</option><option value="q">Ανά τρίμηνο</option></select>
+    <button id="xlAll">Excel έτους</button>
+    <button class="light" id="xlMonth">Excel μήνα</button>
+  </div>
+  <table id="sum"></table>
+  <div class="legend"><span class="pay">Κόκκινο</span>: ΦΠΑ για πληρωμή · <span class="credit">Πράσινο</span>: πιστωτικό υπόλοιπο. Κλικ σε γραμμή για τα τιμολόγιά της. Το ΦΠΑ εξόδων που δεν εκπίπτει δεν μετράει στο ΦΠΑ εισροών.</div>
+
+  <h2 id="listTitle"></h2>
+  <div class="listbar"><input id="search" placeholder="Αναζήτηση σε όλο το έτος: προμηθευτής, ΑΦΜ, αριθμός, σημειώσεις"><select id="catFilter"></select></div>
+  <div id="list"></div>
+</div>
+
+<!-- Ρυθμίσεις -->
+<div class="modal" id="settingsModal"><div class="box">
+  <h3>Ρυθμίσεις</h3>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <label>ΑΦΜ της επιχείρησης<input id="sAfm" inputmode="numeric" placeholder="9 ψηφία"></label>
+    <label>Επωνυμία (προαιρετικά)<input id="sName"></label>
+    <label class="span2">Κλειδί Claude API (για αυτόματο διάβασμα PDF και φωτογραφιών)<input id="sKey" type="password" placeholder="sk-ant-..." autocomplete="off"></label>
+  </div>
+  <h3 style="margin-top:18px">Αποθήκευση σε φάκελο (τοπικά ή Google Drive)</h3>
+  <p class="small" style="margin-top:0">Η εφαρμογή γράφει μόνη της, μετά από κάθε αλλαγή, τα τιμολόγια, τα έγγραφά τους και τα Excel σε έναν φάκελο του υπολογιστή.
+    Για <b>Google Drive</b>: εγκατέστησε το «Google Drive για υπολογιστή» και διάλεξε φάκελο μέσα στο «Ο Drive μου». Έτσι υπάρχει αντίγραφο στο cloud,
+    και άλλος υπολογιστής που δείχνει στον ίδιο φάκελο βλέπει τα ίδια τιμολόγια. Χρειάζεται Chrome ή Edge.</p>
+  <div class="bar"><button class="light" id="fsPick">Επιλογή φακέλου…</button><span id="fsName" class="small"></span><button class="light" id="fsOff" hidden>Αποσύνδεση</button></div>
+  <div class="bar" style="justify-content:flex-end;margin-top:14px"><button class="light" onclick="closeModal('settingsModal')">Άκυρο</button><button id="sSave">Αποθήκευση</button></div>
+</div></div>
+
+<!-- Αντιστοίχιση στηλών Excel -->
+<div class="modal" id="mapModal"><div class="box">
+  <h3 id="mapTitle">Εισαγωγή από Excel</h3>
+  <p class="small">Διάλεξε ποια στήλη του αρχείου αντιστοιχεί σε κάθε πεδίο. Τα περισσότερα τα βρήκε μόνη της η εφαρμογή.</p>
+  <div class="mapgrid" id="mapGrid"></div>
+  <label style="max-width:320px">Τα τιμολόγια του αρχείου είναι
+    <select id="mapType"><option value="Έξοδο">Έξοδα (αγορές)</option><option value="Έσοδο">Έσοδα (πωλήσεις)</option><option value="col">Από τη στήλη «Τύπος»</option><option value="afm">Από το ΑΦΜ εκδότη</option></select></label>
+  <label style="max-width:460px;margin-top:10px">Τι να γίνει
+    <select id="mapAction"><option value="import">Να περάσουν στην εφαρμογή</option><option value="compare">Σύγκριση με όσα έχω ήδη καταχωρήσει (π.χ. αρχείο myDATA)</option></select></label>
+  <div id="mapPreview" style="margin-top:12px;overflow:auto"></div>
+  <div class="bar" style="justify-content:flex-end;margin-top:14px"><button class="light" onclick="closeModal('mapModal')">Άκυρο</button><button id="mapOk">Συνέχεια στον έλεγχο</button></div>
+</div></div>
+
+<!-- Σύγκριση -->
+<div class="modal" id="cmpModal"><div class="box" style="width:min(1000px,100%)">
+  <div class="bar" style="justify-content:space-between"><h3 id="cmpTitle" style="margin:0">Σύγκριση</h3><button class="light" onclick="closeModal('cmpModal')">Κλείσιμο</button></div>
+  <div id="cmpBody" class="cmp"></div>
+</div></div>
+
+<!-- Προβολή αρχείου -->
+<div class="modal" id="viewModal"><div class="box wide">
+  <div class="bar" style="justify-content:space-between;margin-bottom:8px"><b id="viewTitle"></b><button class="light" onclick="closeModal('viewModal')">Κλείσιμο</button></div>
+  <div id="viewBody" style="flex:1;display:flex"></div>
+</div></div>
+
+<div class="msg" id="msg"></div>
+
+<script>
+"use strict";
+const KEY = "timologia_v1", BKEY = "timologia_lastBackup", SKEY = "timologia_settings", DKEY = "timologia_deleted";
+const CATS = ["Εμπορεύματα", "Υπηρεσίες τρίτων", "Ενοίκιο", "Ρεύμα / Νερό", "Τηλεφωνία / Ίντερνετ", "Καύσιμα / Μετακινήσεις", "Αναλώσιμα / Γραφική ύλη", "Εξοπλισμός", "Γεύματα / Φιλοξενία", "Πωλήσεις", "Άλλο"];
+const MONTHS = ["Ιανουάριος","Φεβρουάριος","Μάρτιος","Απρίλιος","Μάιος","Ιούνιος","Ιούλιος","Αύγουστος","Σεπτέμβριος","Οκτώβριος","Νοέμβριος","Δεκέμβριος"];
+const RATES = [24, 13, 6, 17, 9, 4, 0];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- δεδομένα (ποσά σε λεπτά) ----------
+let rows = [];
+try { rows = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { rows = []; }
+let settings = {};
+try { settings = JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch { settings = {}; }
+let deleted = [];
+try { deleted = JSON.parse(localStorage.getItem(DKEY) || "[]"); } catch { deleted = []; }
+const saveLocal = () => { localStorage.setItem(KEY, JSON.stringify(rows)); localStorage.setItem(DKEY, JSON.stringify(deleted)); };
+const persist = () => { saveLocal(); fsSchedule(); };
+const sortRows = () => rows.sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
+
+function cents(str) {
+  if (typeof str === "number") return Math.round(str * 100);
+  let s = String(str ?? "").trim().replace(/[€\s ]/g, "");
+  if (!s) return null;
+  if (/^\(.*\)$/.test(s)) s = "-" + s.slice(1, -1);
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");   // 1.500 = χίλια πεντακόσια
+  const n = Number(s);
+  return isFinite(n) ? Math.round(n * 100) : NaN;
+}
+const eur = c => (c / 100).toLocaleString("el-GR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
+const num = c => c == null || isNaN(c) ? "" : (c / 100).toFixed(2).replace(".", ",");
+const calcVat = (net, rate) => Math.round(net * rate / 100);
+const ym = r => r.date.slice(0, 7);
+const cleanAfm = s => String(s ?? "").replace(/^EL/i, "").replace(/\D/g, "");
+const snapRate = (net, vat) => { if (!net) return 24; const r = vat / net * 100; return RATES.reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a); };
+
+function summary(year) {
+  const s = Array.from({length: 12}, () => ({outNet: 0, outVat: 0, inNet: 0, inVat: 0, ndVat: 0}));
+  for (const r of rows) if (r.date.startsWith(year + "-")) {
+    const m = s[+r.date.slice(5, 7) - 1];
+    if (r.type === "Έσοδο") { m.outNet += r.net; m.outVat += r.vat; }
+    else { m.inNet += r.net; if (r.nd) m.ndVat += r.vat; else m.inVat += r.vat; }
+  }
+  return s;
+}
+
+// ---------- αρχεία τιμολογίων (IndexedDB) ----------
+const idb = (() => {
+  let p;
+  const open = () => p ??= new Promise((res, rej) => {
+    const r = indexedDB.open("timologia", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("files");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const run = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction("files", mode), q = fn(t.objectStore("files"));
+    t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); };
+  return {put: (k, v) => run("readwrite", s => s.put(v, k)), get: k => run("readonly", s => s.get(k)),
+          del: k => run("readwrite", s => s.delete(k)), keys: () => run("readonly", s => s.getAllKeys())};
+})();
+async function dropFileIfUnused(fileId) {
+  if (fileId && !rows.some(r => r.fileId === fileId) && !pending.some(p => p.fileId === fileId)) await idb.del(fileId).catch(() => {});
+}
+
+// ---------- κατάσταση οθόνης ----------
+const today = new Date();
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+let selYear = today.getFullYear(), selMonth = today.getMonth() + 1, editId = null;
+
+function toast(t) { const m = $("#msg"); m.textContent = t; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 3000); }
+function openModal(id) { $("#" + id).classList.add("on"); }
+function closeModal(id) { $("#" + id).classList.remove("on"); if (id === "viewModal") $("#viewBody").innerHTML = ""; }
+
+let viewMode = "m";
+const QN = ["1ο τρίμηνο (Ιαν–Μάρ)", "2ο τρίμηνο (Απρ–Ιούν)", "3ο τρίμηνο (Ιούλ–Σεπ)", "4ο τρίμηνο (Οκτ–Δεκ)"];
+function render() {
+  const years = [...new Set(rows.map(r => +r.date.slice(0, 4)).concat(selYear))].sort();
+  $("#year").innerHTML = years.map(y => `<option ${y === selYear ? "selected" : ""}>${y}</option>`).join("");
+  $("#view").value = viewMode;
+  $("#xlMonth").textContent = viewMode === "q" ? "Excel τριμήνου" : "Excel μήνα";
+
+  const ms = summary(selYear), K = ["outNet", "outVat", "inNet", "inVat", "ndVat"];
+  const periods = viewMode === "m" ? ms.map((m, i) => ({label: MONTHS[i], m: i + 1, ...m}))
+    : [0, 1, 2, 3].map(q => { const o = {label: QN[q], m: q * 3 + 1}; K.forEach(k => o[k] = ms[q * 3][k] + ms[q * 3 + 1][k] + ms[q * 3 + 2][k]); return o; });
+  const hasNd = ms.some(m => m.ndVat), t = {}; K.forEach(k => t[k] = 0);
+  const selM = periodMonths();
+  let h = `<tr><th>${viewMode === "m" ? "Μήνας" : "Τρίμηνο"}</th><th class=n>Έσοδα (καθαρά)</th><th class=n>ΦΠΑ εκροών</th><th class=n>Έξοδα (καθαρά)</th><th class=n>ΦΠΑ εισροών</th>${hasNd ? "<th class=n>ΦΠΑ που δεν εκπίπτει</th>" : ""}<th class=n>Για πληρωμή / πιστωτικό</th></tr>`;
+  const cell = (o, cls = "") => { const d = o.outVat - o.inVat; return `<td class=n>${eur(o.outNet)}</td><td class=n>${eur(o.outVat)}</td><td class=n>${eur(o.inNet)}</td><td class=n>${eur(o.inVat)}</td>${hasNd ? `<td class=n>${eur(o.ndVat)}</td>` : ""}<td class="n ${d > 0 ? "pay" : d < 0 ? "credit" : ""}">${eur(d)}</td>`; };
+  periods.forEach(o => {
+    K.forEach(k => t[k] += o[k]);
+    h += `<tr class="click ${selM.includes(o.m) && !searching() ? "sel" : ""}" data-m="${o.m}"><td>${o.label}</td>${cell(o)}</tr>`;
+  });
+  h += `<tr class=tot><td>Σύνολο ${selYear}</td>${cell(t)}</tr>`;
+  $("#sum").innerHTML = h;
+
+  // λίστα: αναζήτηση στο έτος ή τα τιμολόγια της επιλεγμένης περιόδου
+  const q = norm($("#search").value), cf = $("#catFilter").value;
+  let list, title;
+  if (searching()) {
+    list = rows.filter(r => r.date.startsWith(selYear + "-") && (!cf || (r.cat || "") === cf) &&
+      (!q || norm([r.party, r.afm, r.no, r.notes, r.cat].join(" ")).includes(q)));
+    title = `Αποτελέσματα ${selYear} (${list.length})`;
+  } else {
+    list = rows.filter(r => r.date.startsWith(selYear + "-") && selM.includes(+r.date.slice(5, 7)));
+    title = `Τιμολόγια ${viewMode === "m" ? MONTHS[selMonth - 1] : QN[Math.ceil(selMonth / 3) - 1]} ${selYear} (${list.length})`;
+  }
+  const net = list.reduce((a, r) => a + r.net, 0), vat = list.reduce((a, r) => a + r.vat, 0);
+  const dups = new Set(list.filter(r => isDup(r)).map(r => r.id));
+  $("#listTitle").innerHTML = esc(title) + (list.length ? ` <span class=sub style="font-weight:400">· καθαρά ${eur(net)} · ΦΠΑ ${eur(vat)}</span>` : "") +
+    (dups.size ? ` <span class="tag nd">⚠ ${dups.size} πιθανά διπλά: σβήσε όσα περισσεύουν με ×</span>` : "");
+  $("#list").innerHTML = !list.length ? `<div class=empty>Δεν βρέθηκαν τιμολόγια.</div>` :
+    `<table><tr><th>Τύπος</th><th>Ημ/νία</th><th>Αρ.</th><th>Προμηθευτής / Πελάτης</th><th>Κατηγορία</th><th class=n>Καθαρό</th><th class=n>%</th><th class=n>ΦΠΑ</th><th class=n>Σύνολο</th><th>Εξόφληση</th><th></th></tr>` +
+    list.map(r => `<tr title="${esc(r.notes)}"><td><span class="tag ${r.type === "Έσοδο" ? "out" : ""}">${r.type}</span></td><td>${r.date.slice(8)}/${r.date.slice(5, 7)}</td>
+      <td>${esc(r.no)}${dups.has(r.id) ? `<div><span class="tag nd" title="Υπάρχει και άλλο ίδιο τιμολόγιο">διπλό;</span></div>` : ""}</td><td>${esc(r.party)}${r.afm ? `<div class=sub>ΑΦΜ ${esc(r.afm)}</div>` : ""}</td><td>${esc(r.cat || "")}</td><td class=n>${eur(r.net)}</td><td class=n>${r.rate}%</td>
+      <td class=n>${eur(r.vat)}${r.nd ? `<div><span class="tag nd">δεν εκπίπτει</span></div>` : ""}</td><td class=n>${eur(r.net + r.vat)}</td>
+      <td>${r.paid ? `${r.paid.slice(8)}/${r.paid.slice(5, 7)}/${r.paid.slice(2, 4)}` : `<span class=sub>–</span>`}</td>
+      <td style="white-space:nowrap">${r.fileId ? `<button class=icon data-view="${r.fileId}" title="Άνοιγμα αρχείου: ${esc(r.fileName)}">📎</button>` : ""}<button class=icon data-edit="${r.id}" title="Διόρθωση">✎</button><button class="icon del" data-del="${r.id}" title="Διαγραφή">×</button></td></tr>`).join("") + `</table>`;
+
+  $("#parties").innerHTML = [...new Set(rows.map(r => r.party))].map(p => `<option value="${esc(p)}">`).join("");
+  const usedCats = [...new Set(rows.map(r => r.cat).filter(Boolean))].sort();
+  $("#cats").innerHTML = [...new Set([...CATS, ...usedCats])].map(c => `<option value="${esc(c)}">`).join("");
+  $("#catFilter").innerHTML = `<option value="">Όλες οι κατηγορίες</option>` + usedCats.map(c => `<option ${c === cf ? "selected" : ""}>${esc(c)}</option>`).join("");
+  const last = +localStorage.getItem(BKEY) || 0;
+  $("#backupWarn").style.display = rows.length && !fs.ok && Date.now() - last > 30 * 864e5 ? "block" : "none";
+  $("#setupWarn").style.display = !settings.apiKey && !settings.dismissSetup ? "block" : "none";
+  fsBadge();
+}
+const searching = () => !!($("#search").value.trim() || $("#catFilter").value);
+const periodMonths = () => viewMode === "m" ? [selMonth] : (q => [q * 3 + 1, q * 3 + 2, q * 3 + 3])(Math.ceil(selMonth / 3) - 1);
+$("#view").onchange = e => { viewMode = e.target.value; render(); };
+$("#search").oninput = () => render();
+$("#catFilter").onchange = () => render();
+
+// ---------- φόρμα καταχώρισης (χειροκίνητα ή από έγγραφο) ----------
+const F = $("#f");
+let pending = [], curPending = null;
+function updTotals() {
+  const net = cents(F.net.value), rate = +F.rate.value;
+  if (net == null || isNaN(net)) { F.vat.placeholder = "αυτόματο"; F.total.value = ""; return; }
+  const auto = calcVat(net, rate);
+  F.vat.placeholder = num(auto);
+  const v = cents(F.vat.value);
+  F.total.value = eur(net + (v == null || isNaN(v) ? auto : v));
+}
+const lastBy = (f, v) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][f] && rows[i][f] === v) return rows[i]; };
+function remember(r) {           // ίδιος προμηθευτής: ίδια κατηγορία και ίδια ρύθμιση ΦΠΑ με την προηγούμενη φορά
+  if (!r) return;
+  if (!F.party.value) F.party.value = r.party;
+  if (!F.afm.value) F.afm.value = r.afm;
+  if (!F.cat.value && r.cat) F.cat.value = r.cat;
+  if (r.nd) F.nd.checked = true;
+  formChanged();
+}
+F.afm.onchange = () => remember(lastBy("afm", cleanAfm(F.afm.value)));
+F.party.onchange = () => remember(lastBy("party", F.party.value.trim()));
+const updNd = () => { $("#ndWrap").hidden = F.type.value !== "Έξοδο"; };
+const digits = s => String(s ?? "").replace(/\D/g, "");
+function sameInv(a, b) {          // ίδιο παραστατικό: ίδιος αριθμός + ΑΦΜ, ή ίδιο ΑΦΜ/επωνυμία + ημερομηνία + ποσά
+  if (a.type !== b.type || +a.rate !== +b.rate) return false;
+  const who = (a.afm && a.afm === b.afm) || (!a.afm && !b.afm && norm(a.party) === norm(b.party));
+  if (!who) return false;
+  if (digits(a.no) && digits(a.no) === digits(b.no)) return true;
+  return a.date === b.date && a.net === b.net && a.vat === b.vat;
+}
+const asRow = p => ({type: p.type, rate: +p.rate, afm: cleanAfm(p.afm), party: String(p.party ?? ""), no: p.no, date: p.date, net: cents(p.net), vat: cents(p.vat)});
+const isDup = r => rows.find(x => x.id !== r.id && sameInv(x, r));
+const pendingDup = p => { const a = asRow(p); for (const q of pending) { if (q === p) return null; if (sameInv(asRow(q), a)) return q; } return null; };
+const curP = () => pending.find(p => p.tmp === curPending);
+const makeRow = x => ({id: x.id || uid(), type: x.type, date: x.date, no: String(x.no ?? "").trim(), party: String(x.party ?? "").trim(),
+  afm: cleanAfm(x.afm), net: x.net, rate: +x.rate, vat: x.vat, notes: String(x.notes ?? "").trim(), cat: String(x.cat ?? "").trim(),
+  nd: x.type === "Έξοδο" && !!x.nd, paid: /^\d{4}-\d{2}-\d{2}$/.test(x.paid || "") ? x.paid : "", fileId: x.fileId || "", fileName: x.fileName || "", u: Date.now()});
+
+function formChanged() {          // ό,τι γράφεται στη φόρμα μένει στο τρέχον έγγραφο της λίστας
+  updTotals(); updNd();
+  const p = curP(); if (!p) return;
+  Object.assign(p, {type: F.type.value, date: F.date.value, no: F.no.value, party: F.party.value, afm: F.afm.value,
+    net: F.net.value, rate: +F.rate.value, vat: F.vat.value, notes: F.notes.value, cat: F.cat.value, nd: F.nd.checked, paid: F.paid.value});
+  showWarnings(p); renderQueue();
+}
+F.addEventListener("input", formChanged);
+F.addEventListener("change", formChanged);
+
+function warningsOf(p) {
+  const miss = problems(p), net = cents(p.net), vat = cents(p.vat);
+  const off = net != null && vat != null && !isNaN(net) && !isNaN(vat) && Math.abs(calcVat(net, +p.rate) - vat) > 2;
+  const dup = isDup({id: "", ...asRow(p)}), pdup = pendingDup(p);
+  return [miss.length ? "Λείπει: " + miss.join(", ") : "", off ? `Το ΦΠΑ δεν ταιριάζει με ${p.rate}%` : "", dup ? "Υπάρχει ήδη καταχωρημένο" : "",
+    pdup ? `Ίδιο με άλλο έγγραφο στη λίστα («${pdup.fileName || pdup.party}»)` : "", p.warn].filter(Boolean).join(" · ");
+}
+function showWarnings(p) { $("#fwarn").textContent = p ? warningsOf(p) : ""; }
+
+function fillForm(x) {
+  F.type.value = x.type; F.date.value = x.date || ""; F.no.value = x.no || ""; F.afm.value = x.afm || ""; F.party.value = x.party || "";
+  F.net.value = x.net ?? ""; F.rate.value = x.rate; F.vat.value = x.vat ?? ""; F.notes.value = x.notes || "";
+  F.cat.value = x.cat || ""; F.nd.checked = !!x.nd; F.paid.value = x.paid || "";
+  updTotals(); updNd();
+}
+function resetForm() {
+  const keepDate = F.date.value, keepType = F.type.value;
+  F.reset(); editId = null; curPending = null;
+  F.date.value = keepDate || iso(today); F.type.value = keepType; updNd();
+  $("#saveBtn").textContent = "Καταχώριση"; $("#cancelBtn").hidden = true; $("#skipBtn").hidden = true;
+  $("#edTitle").textContent = "Καταχώριση τιμολογίου"; showWarnings(null); showPreview(null);
+  updTotals(); renderQueue();
+}
+function loadPending(tmp) {
+  const p = pending.find(x => x.tmp === tmp); if (!p) return resetForm();
+  editId = null; curPending = tmp; fillForm(p);
+  $("#skipBtn").hidden = false; $("#cancelBtn").hidden = true;
+  $("#edTitle").textContent = p.fileName ? `Από το έγγραφο «${p.fileName}»` : "Καταχώριση τιμολογίου";
+  showWarnings(p); showPreview(p.fileId); renderQueue();
+}
+function nextOrReset() { pending.length ? loadPending(pending[0].tmp) : resetForm(); }
+
+F.onsubmit = async e => {
+  e.preventDefault();
+  const net = cents(F.net.value), vatIn = cents(F.vat.value), rate = +F.rate.value;
+  if (net == null || isNaN(net)) return toast("Η καθαρή αξία δεν είναι σωστός αριθμός");
+  if (vatIn !== null && isNaN(vatIn)) return toast("Το ΦΠΑ δεν είναι σωστός αριθμός");
+  const old = editId && rows.find(x => x.id === editId), p = curP();
+  const r = makeRow({id: editId || uid(), type: F.type.value, date: F.date.value, no: F.no.value, party: F.party.value,
+    afm: F.afm.value, net, rate, vat: vatIn ?? calcVat(net, rate), notes: F.notes.value, cat: F.cat.value, nd: F.nd.checked, paid: F.paid.value,
+    fileId: p?.fileId || old?.fileId || "", fileName: p?.fileName || old?.fileName || ""});
+  const dup = isDup(r);
+  if (dup && !confirm(`Υπάρχει ήδη ${r.type.toLowerCase()} με αριθμό ${r.no} (${dup.party}, ${r.rate}%). Να καταχωρηθεί ξανά;`)) return;
+  const wasEdit = !!editId;
+  if (wasEdit) rows = rows.map(x => x.id === editId ? r : x); else rows.push(r);
+  sortRows(); persist();
+  if (p) pending = pending.filter(x => x !== p);
+  selYear = +r.date.slice(0, 4); selMonth = +r.date.slice(5, 7);
+  toast(wasEdit ? "Η διόρθωση αποθηκεύτηκε" : `Καταχωρήθηκε: ${r.party} ${eur(r.net + r.vat)}`);
+  render(); nextOrReset(); if (!curPending) F.no.focus();
+};
+$("#cancelBtn").onclick = () => nextOrReset();
+$("#skipBtn").onclick = async () => {
+  const p = curP(); if (!p) return;
+  pending = pending.filter(x => x !== p); await dropFileIfUnused(p.fileId); nextOrReset();
+};
+
+document.addEventListener("click", async e => {
+  const tr = e.target.closest("tr.click");
+  if (tr) { selMonth = +tr.dataset.m; $("#search").value = ""; $("#catFilter").value = ""; render(); return; }
+  const d = e.target.dataset || {};
+  if (d.del) {
+    const r = rows.find(x => x.id === d.del);
+    if (confirm(`Διαγραφή του τιμολογίου ${r.no || ""} (${r.party}, ${eur(r.net + r.vat)});`)) {
+      rows = rows.filter(x => x.id !== d.del); deleted.push(d.del); persist(); await dropFileIfUnused(r.fileId); render(); toast("Διαγράφηκε");
+    }
+  }
+  if (d.view) viewFile(d.view);
+  if (d.edit) {
+    const r = rows.find(x => x.id === d.edit);
+    curPending = null; editId = r.id;
+    fillForm({...r, net: num(r.net), vat: num(r.vat)});
+    $("#saveBtn").textContent = "Αποθήκευση διόρθωσης"; $("#cancelBtn").hidden = false; $("#skipBtn").hidden = true;
+    $("#edTitle").textContent = `Διόρθωση: ${r.party}`; showWarnings(null); showPreview(r.fileId); renderQueue();
+    $("#editor").scrollIntoView({behavior: "smooth", block: "start"});
+  }
+});
+$("#year").onchange = e => { selYear = +e.target.value; render(); };
+
+// ---------- προβολή αρχείου ----------
+let urls = [];
+function fileHtml(rec) {
+  const u = URL.createObjectURL(rec.blob); urls.push(u);
+  return rec.type.startsWith("image/") ? `<img src="${u}" alt="">` : `<iframe src="${u}" title="τιμολόγιο"></iframe>`;
+}
+async function getFileRec(fileId) {   // πρώτα από τον browser, αλλιώς από τον φάκελο αποθήκευσης
+  const rec = await idb.get(fileId);
+  if (rec || !fs.ok) return rec;
+  try {
+    const dd = await fs.dir.getDirectoryHandle("Έγγραφα");
+    for await (const [name, hnd] of dd.entries()) if (name.startsWith(fileId + "__")) {
+      const file = await hnd.getFile(), r = {name: name.slice(fileId.length + 2), type: file.type || "application/pdf", blob: file};
+      await idb.put(fileId, r); return r;
+    }
+  } catch {}
+}
+async function viewFile(fileId) {
+  const rec = await getFileRec(fileId);
+  if (!rec) return toast("Το αρχείο δεν βρέθηκε");
+  $("#viewTitle").textContent = rec.name; $("#viewBody").innerHTML = fileHtml(rec); openModal("viewModal");
+}
+
+// ---------- ρυθμίσεις ----------
+function openSettings() { $("#sAfm").value = settings.afm || ""; $("#sName").value = settings.name || ""; $("#sKey").value = settings.apiKey || ""; openModal("settingsModal"); }
+$("#settingsBtn").onclick = openSettings;
+$("#sSave").onclick = () => {
+  settings.afm = cleanAfm($("#sAfm").value); settings.name = $("#sName").value.trim(); settings.apiKey = $("#sKey").value.trim();
+  if (settings.afm && settings.afm.length !== 9) return toast("Το ΑΦΜ πρέπει να έχει 9 ψηφία");
+  settings.dismissSetup = true;
+  localStorage.setItem(SKEY, JSON.stringify(settings)); closeModal("settingsModal"); render(); toast("Οι ρυθμίσεις αποθηκεύτηκαν");
+};
+
+// ================= Ανέβασμα αρχείων =================
+const drop = $("#drop"), fileInput = $("#files");
+drop.onclick = () => fileInput.click();
+fileInput.onchange = () => { handleFiles([...fileInput.files]); fileInput.value = ""; };
+let dragDepth = 0;
+addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging"); handleFiles([...e.dataTransfer.files]); });
+
+const kind = f => /\.xlsx$/i.test(f.name) ? "xlsx" : /\.csv$/i.test(f.name) ? "csv" : /\.xls$/i.test(f.name) ? "xls" :
+  (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) ? "pdf" : f.type.startsWith("image/") ? "img" : "";
+
+async function handleFiles(files) {
+  const docs = [];
+  for (const f of files) {
+    const k = kind(f);
+    if (k === "xlsx" || k === "csv") { try { await importTable(f, k); } catch (err) { alert(`Δεν διαβάστηκε το «${f.name}»: ${err.message}`); } }
+    else if (k === "xls") alert(`Το «${f.name}» είναι παλιό Excel (.xls). Άνοιξέ το στο Excel και αποθήκευσέ το ως .xlsx.`);
+    else if (k) docs.push(f);
+    else toast(`Το «${f.name}» δεν είναι PDF, εικόνα ή Excel`);
+  }
+  if (docs.length) await readDocs(docs);
+}
+
+async function readDocs(docs) {
+  let i = 0;
+  for (const f of docs) {
+    i++;
+    const fileId = uid();
+    let blob = f, type = f.type || "application/pdf";
+    if (kind(f) === "img") { const j = await shrinkImage(f); blob = j; type = j.type; }
+    await idb.put(fileId, {name: f.name, type, blob});
+    if (!settings.apiKey) {
+      pending.push(blankPending({fileId, fileName: f.name, warn: "Συμπλήρωσε τα στοιχεία βλέποντας το έγγραφο δίπλα (χωρίς κλειδί Claude δεν διαβάζεται αυτόματα)"}));
+      if (!curPending && !editId) loadPending(pending[0].tmp); else renderQueue();
+      continue;
+    }
+    $("#progress").textContent = `Διαβάζω ${i} από ${docs.length}: ${f.name}…`;
+    try {
+      const out = await aiRead(blob, type);
+      const got = fromAi(out, fileId, f.name);
+      pending.push(...(got.length ? got : [blankPending({fileId, fileName: f.name, warn: "Δεν βρέθηκε τιμολόγιο στο αρχείο"})]));
+    } catch (err) {
+      pending.push(blankPending({fileId, fileName: f.name, warn: "Δεν διαβάστηκε αυτόματα: " + err.message}));
+    }
+    if (!curPending && !editId) loadPending(pending[0].tmp); else renderQueue();
+  }
+  $("#progress").textContent = "";
+  if (!curPending && !editId && pending.length) loadPending(pending[0].tmp);
+}
+
+function blankPending(x) {
+  return {tmp: uid(), include: true, type: "Έξοδο", date: "", no: "", party: "", afm: "", net: "", rate: 24, vat: "", notes: "", cat: "", nd: false, fileId: "", fileName: "", warn: "", ...x};
+}
+
+function shrinkImage(file) {   // οι φωτογραφίες κινητού είναι μεγάλες: μέχρι 2000px, JPEG
+  return new Promise(res => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+      if (k === 1 && file.size < 3.5e6) { URL.revokeObjectURL(u); return res(file); }
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => res(b), "image/jpeg", 0.85);
+    };
+    img.onerror = () => res(file);
+    img.src = u;
+  });
+}
+const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+
+// ---------- διάβασμα με Claude ----------
+const SCHEMA = {type: "object", additionalProperties: false, required: ["invoices"], properties: {invoices: {type: "array", items: {
+  type: "object", additionalProperties: false,
+  required: ["kind", "number", "date", "issuer_name", "issuer_afm", "recipient_name", "recipient_afm", "category", "lines", "note"],
+  properties: {
+    category: {type: "string", enum: CATS},
+    kind: {type: "string", enum: ["τιμολόγιο", "πιστωτικό", "απόδειξη", "άλλο"]},
+    number: {type: "string"}, date: {type: "string", description: "YYYY-MM-DD"},
+    issuer_name: {type: "string"}, issuer_afm: {type: "string"}, recipient_name: {type: "string"}, recipient_afm: {type: "string"},
+    lines: {type: "array", items: {type: "object", additionalProperties: false, required: ["vat_rate", "net", "vat"],
+      properties: {vat_rate: {type: "number"}, net: {type: "number"}, vat: {type: "number"}}}},
+    note: {type: "string"}}}}}};
+const PROMPT = `Διάβασε το συνημμένο παραστατικό (ελληνικό τιμολόγιο, απόδειξη ή πιστωτικό) και βγάλε τα στοιχεία του.
+- Ένα στοιχείο στο "invoices" για κάθε διαφορετικό παραστατικό στο αρχείο (συνήθως ένα). Αν το ίδιο παραστατικό εμφανίζεται ξανά (αντίγραφο, δεύτερη σελίδα, απόσπασμα, συνέχεια), το γράφεις μία φορά.
+- "lines": μία γραμμή για κάθε συντελεστή ΦΠΑ (ποτέ δύο γραμμές με τον ίδιο συντελεστή, ποτέ γραμμή με το γενικό σύνολο), με καθαρή αξία ("net") και ποσό ΦΠΑ ("vat") σε ευρώ, ως αριθμούς (π.χ. 1234.5). Πάρε τα σύνολα ανά συντελεστή από την ανάλυση ΦΠΑ του παραστατικού, όχι από κάθε είδος.
+- Ποσά πάντα θετικά, και στα πιστωτικά ("kind": "πιστωτικό").
+- "date": ημερομηνία έκδοσης σε μορφή YYYY-MM-DD.
+- ΑΦΜ: μόνο τα 9 ψηφία, χωρίς "EL".
+- Εκδότης ("issuer") είναι αυτός που εκδίδει το παραστατικό· λήπτης/πελάτης ("recipient") αυτός που το παραλαμβάνει.
+- "category": η πιο ταιριαστή κατηγορία από τη λίστα, με βάση το τι αγοράστηκε ή πουλήθηκε.
+- Ό,τι δεν φαίνεται καθαρά, άφησέ το κενό ("" ή 0) και γράψε στο "note" τι λείπει ή τι είναι αμφίβολο. Μη μαντεύεις.`;
+
+async function aiRead(blob, type) {
+  const data = await toB64(blob);
+  const block = type === "application/pdf"
+    ? {type: "document", source: {type: "base64", media_type: "application/pdf", data}}
+    : {type: "image", source: {type: "base64", media_type: type, data}};
+  let res;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"content-type": "application/json", "x-api-key": settings.apiKey, "anthropic-version": "2026-10-21",
+        "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true"},
+      body: JSON.stringify({model: "claude-opus-5-5", max_tokens: 16000, fallbacks: "default",
+        output_config: {effort: "low", format: {type: "json_schema", schema: SCHEMA}},
+        messages: [{role: "user", content: [block, {type: "text", text: PROMPT}]}]})
+    });
+  } catch { throw new Error("δεν υπάρχει σύνδεση με το ίντερνετ"); }
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) throw new Error("το κλειδί Claude δεν είναι σωστό (Ρυθμίσεις)");
+    if (res.status === 429) throw new Error("πολλά αιτήματα μαζί, δοκίμασε σε λίγο");
+    throw new Error(j.error?.message || "σφάλμα " + res.status);
+  }
+  if (j.stop_reason === "refusal") throw new Error("το Claude δεν το επεξεργάστηκε");
+  if (j.stop_reason === "max_tokens") throw new Error("πολύ μεγάλο αρχείο");
+  const text = (j.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+  return JSON.parse(text);
+}
+
+function fromAi(out, fileId, fileName) {
+  const res = [], own = settings.afm, seen = new Set();
+  for (const inv of out.invoices || []) {
+    const iAfm = cleanAfm(inv.issuer_afm), rAfm = cleanAfm(inv.recipient_afm);
+    let type = "Έξοδο", party = inv.issuer_name, afm = iAfm, warn = [];
+    const key = [digits(inv.number), iAfm, inv.date].join("|");
+    if (digits(inv.number) && seen.has(key)) continue; seen.add(key);
+    if (own && iAfm === own) { type = "Έσοδο"; party = inv.recipient_name; afm = rAfm; }
+    else if (own && rAfm !== own) warn.push("Το ΑΦΜ της επιχείρησης δεν φαίνεται στο τιμολόγιο: έλεγξε αν είναι έσοδο ή έξοδο");
+    else if (!own) warn.push("Έσοδο ή έξοδο; Βάλε το ΑΦΜ σου στις Ρυθμίσεις για να το βρίσκει μόνο του");
+    if (inv.note) warn.push(inv.note);
+    const sign = inv.kind === "πιστωτικό" ? -1 : 1, prev = afm && lastBy("afm", afm);
+    const lines = inv.lines?.length ? inv.lines : [{vat_rate: 24, net: 0, vat: 0}];
+    for (const l of lines) {
+      const net = Math.round(Math.abs(l.net) * 100) * sign, vat = Math.round(Math.abs(l.vat) * 100) * sign;
+      const rate = RATES.includes(l.vat_rate) ? l.vat_rate : snapRate(net, vat);
+      res.push(blankPending({type, date: /^\d{4}-\d{2}-\d{2}$/.test(inv.date) ? inv.date : "", no: inv.number || "", party: party || "", afm: afm || "",
+        net: num(net), rate, vat: num(vat), notes: inv.kind === "πιστωτικό" ? "Πιστωτικό" : inv.kind === "απόδειξη" ? "Απόδειξη" : "",
+        cat: prev?.cat || (inv.category !== "Άλλο" ? inv.category : "") || "", nd: type === "Έξοδο" && !!prev?.nd,
+        fileId, fileName, warn: warn.join(" · "), typeWarn: !own || (iAfm !== own && rAfm !== own)}));
+    }
+  }
+  return res;
+}
+
+// ---------- εισαγωγή Excel / CSV ----------
+async function readXlsx(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("δεν είναι αρχείο .xlsx");
+  const files = {}, td = new TextDecoder();
+  let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[td.decode(u.subarray(p + 46, p + 46 + nl))] = {method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true)};
+    p += 46 + nl + xl + cl;
+  }
+  const get = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u.subarray(start, start + f.size);
+    if (f.method === 0) return td.decode(data);
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  };
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const wb = xml(await get("xl/workbook.xml")), first = wb.getElementsByTagName("sheet")[0];
+  const rid = first.getAttribute("r:id") || first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+  let target = "worksheets/sheet1.xml";
+  const rels = await get("xl/_rels/workbook.xml.rels");
+  if (rels) for (const r of xml(rels).getElementsByTagName("Relationship")) if (r.getAttribute("Id") === rid) target = r.getAttribute("Target");
+  const path = target.startsWith("/") ? target.slice(1) : "xl/" + target;
+  const ssx = await get("xl/sharedStrings.xml");
+  const ss = ssx ? [...xml(ssx).getElementsByTagName("si")].map(si => [...si.getElementsByTagName("t")].map(t => t.textContent).join("")) : [];
+  const out = [];
+  for (const row of xml(await get(path)).getElementsByTagName("row")) {
+    const r = +row.getAttribute("r") - 1, arr = out[r] = [];
+    for (const c of row.getElementsByTagName("c")) {
+      const ref = c.getAttribute("r").replace(/\d+/g, ""); let ci = 0;
+      for (const ch of ref) ci = ci * 26 + ch.charCodeAt(0) - 64;
+      const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0]?.textContent;
+      arr[ci - 1] = t === "s" ? ss[+v] : t === "inlineStr" ? [...c.getElementsByTagName("t")].map(x => x.textContent).join("") :
+        t === "str" || t === "e" ? v : t === "b" ? v === "1" : v != null ? Number(v) : "";
+    }
+  }
+  return Array.from(out, r => r || []);
+}
+function readCsv(text) {
+  const firstLine = text.split(/\r?\n/)[0];
+  const d = [";", "\t", ","].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const out = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === d) { row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cur); out.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur || row.length) { row.push(cur); out.push(row); }
+  return out;
+}
+
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+const FIELDS = [
+  ["date", "Ημερομηνία", ["ημερομηνια", "ημ/νια", "date"]],
+  ["no", "Αρ. τιμολογίου", ["αριθμος", "αριθ", "αρ.", "αρ ", "number", "no", "σειρα"]],
+  ["party", "Προμηθευτής / Πελάτης", ["επωνυμια", "προμηθευτ", "πελατ", "ονομα", "αντισυμβαλλ", "name"]],
+  ["afm", "ΑΦΜ", ["αφμ", "vat number", "tax id", "a.f.m"]],
+  ["net", "Καθαρή αξία", ["καθαρη", "καθαρ", "net", "αξια προ φπα", "χωρις φπα"]],
+  ["rate", "Συντελεστής ΦΠΑ %", ["συντελεστ", "% φπα", "φπα %", "κατηγορια φπα", "vat %", "rate"]],
+  ["vat", "Ποσό ΦΠΑ", ["ποσο φπα", "αξια φπα", "φπα", "vat amount", "vat"]],
+  ["total", "Σύνολο", ["συνολ", "total", "πληρωτεο"]],
+  ["type", "Τύπος (έσοδο/έξοδο)", ["τυπος", "ειδος", "κατηγορια", "type"]],
+  ["issuerAfm", "ΑΦΜ εκδότη", ["αφμ εκδοτ"]],
+  ["notes", "Σημειώσεις", ["σημειωσ", "παρατηρ", "περιγραφ", "notes"]]];
+let tableCtx = null;
+
+async function importTable(file, k) {
+  const grid = k === "xlsx" ? await readXlsx(await file.arrayBuffer()) : readCsv(await file.text());
+  let hi = 0, best = -1;
+  for (let i = 0; i < Math.min(20, grid.length); i++) {
+    const sc = (grid[i] || []).filter(v => typeof v === "string" && v.trim() && !/^[\d.,\s€-]+$/.test(v)).length;
+    if (sc > best) { best = sc; hi = i; }
+  }
+  const headers = (grid[hi] || []).map((h, i) => String(h ?? "").trim() || `Στήλη ${i + 1}`);
+  const data = grid.slice(hi + 1).filter(r => r.some(v => v !== "" && v != null));
+  if (!data.length) throw new Error("δεν βρέθηκαν γραμμές με στοιχεία");
+  const nh = headers.map(norm), map = {}, used = new Set();
+  for (const [f, , keys] of FIELDS) {
+    let idx = -1;
+    for (const key of keys) { idx = nh.findIndex((h, i) => (f === "issuerAfm" || !used.has(i)) && h.includes(key) && !(f === "party" && h.includes("αφμ")) && !(f === "vat" && /(αφμ|%|συντελ|κατηγ|προ φπα|χωρις)/.test(h)) && !(f === "net" && /φπα$/.test(h) && !/καθαρ/.test(h))); if (idx >= 0) break; }
+    if (f === "afm" || f === "party") {   // σε αρχεία myDATA υπάρχουν στήλες εκδότη και λήπτη: διάλεξε αυτή που ΔΕΝ είναι η επιχείρηση
+      const cands = nh.map((h, i) => i).filter(i => !used.has(i) && !(f === "party" && nh[i].includes("αφμ")) && FIELDS.find(x => x[0] === f)[2].some(k2 => nh[i].includes(k2)));
+      if (cands.length > 1 && settings.afm) {
+        const afmCols = nh.map((h, i) => i).filter(i => nh[i].includes("αφμ"));
+        const ownCol = afmCols.find(i => data.slice(0, 20).filter(r => cleanAfm(r[i]) === settings.afm).length > 5 || data.slice(0, 20).every(r => cleanAfm(r[i]) === settings.afm));
+        if (ownCol != null) { const side = /ληπτ/.test(nh[ownCol]) ? "ληπτ" : /εκδοτ/.test(nh[ownCol]) ? "εκδοτ" : ""; const alt = cands.find(i => side && !nh[i].includes(side)); if (alt != null) idx = alt; }
+      }
+    }
+    if (idx >= 0) { map[f] = idx; if (f !== "issuerAfm") used.add(idx); }
+  }
+  tableCtx = {file, headers, data, map};
+  $("#mapTitle").textContent = `Εισαγωγή από «${file.name}» (${data.length} γραμμές)`;
+  $("#mapGrid").innerHTML = FIELDS.map(([f, label]) => `<label>${label}<select data-map="${f}"><option value="">—</option>` +
+    headers.map((h, i) => `<option value="${i}" ${map[f] === i ? "selected" : ""}>${esc(h)}</option>`).join("") + `</select></label>`).join("");
+  $("#mapType").value = map.issuerAfm != null && settings.afm ? "afm" : /εσοδ|πωλησ|income|sales/i.test(norm(file.name)) ? "Έσοδο" : "Έξοδο";
+  $("#mapGrid").onchange = $("#mapType").onchange = mapPreview;
+  $("#mapAction").value = "import"; $("#mapOk").textContent = "Συνέχεια στον έλεγχο";
+  mapPreview(); openModal("mapModal");
+  return new Promise(res => { tableCtx.done = res; });
+}
+function excelDate(v) {
+  if (typeof v === "number" && v > 20000 && v < 80000) return iso(new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5 + new Date().getTimezoneOffset() * 6e4));
+  const s = String(v ?? "").trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if (m) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+  return "";
+}
+function tableRows() {
+  const {data, file} = tableCtx, map = {};
+  document.querySelectorAll("[data-map]").forEach(s => { if (s.value !== "") map[s.dataset.map] = +s.value; });
+  const mode = $("#mapType").value, cell = (r, f) => map[f] == null ? "" : r[map[f]];
+  return data.map(r => {
+    let net = cents(cell(r, "net")), vat = cents(cell(r, "vat")), total = cents(cell(r, "total"));
+    let rate = cell(r, "rate"); rate = typeof rate === "number" ? (rate < 1 ? rate * 100 : rate) : parseFloat(String(rate).replace(",", "."));
+    if ((net == null || isNaN(net)) && total != null && vat != null) net = total - vat;
+    if ((vat == null || isNaN(vat)) && net != null && total != null) vat = total - net;
+    if (!RATES.includes(rate)) rate = net != null && vat != null && !isNaN(net) && !isNaN(vat) ? snapRate(net, vat) : 24;
+    if ((vat == null || isNaN(vat)) && net != null && !isNaN(net)) vat = calcVat(net, rate);
+    let type = mode;
+    if (mode === "col") type = /εσοδ|πωλ|εκροη|income|sale/.test(norm(cell(r, "type"))) ? "Έσοδο" : "Έξοδο";
+    if (mode === "afm") type = cleanAfm(cell(r, "issuerAfm")) === settings.afm ? "Έσοδο" : "Έξοδο";
+    const warn = [];
+    if (net == null || isNaN(net)) warn.push("Λείπει η καθαρή αξία");
+    const date = excelDate(cell(r, "date")); if (!date) warn.push("Λείπει η ημερομηνία");
+    const afm = cleanAfm(cell(r, "afm")), prev = afm && lastBy("afm", afm);
+    return blankPending({type, date, no: String(cell(r, "no") ?? "").trim(), party: String(cell(r, "party") ?? "").trim(),
+      afm, net: num(net), rate, vat: num(vat), notes: String(cell(r, "notes") ?? "").trim(), cat: prev?.cat || "", nd: type === "Έξοδο" && !!prev?.nd,
+      fileName: file.name, warn: warn.join(" · ")});
+  });
+}
+function mapPreview() {
+  const list = tableRows().slice(0, 5);
+  $("#mapPreview").innerHTML = `<div class=small style="margin-bottom:6px">Πρώτες γραμμές όπως θα περάσουν:</div><table style="font-size:12px;box-shadow:none"><tr><th>Τύπος</th><th>Ημ/νία</th><th>Αρ.</th><th>Επωνυμία</th><th>ΑΦΜ</th><th class=n>Καθαρό</th><th class=n>%</th><th class=n>ΦΠΑ</th></tr>` +
+    list.map(p => `<tr><td>${p.type}</td><td>${p.date || "<span class=pay>;</span>"}</td><td>${esc(p.no)}</td><td>${esc(p.party)}</td><td>${p.afm}</td><td class=n>${p.net || "<span class=pay>;</span>"}</td><td class=n>${p.rate}</td><td class=n>${p.vat}</td></tr>`).join("") + `</table>`;
+}
+$("#mapAction").onchange = () => { $("#mapOk").textContent = $("#mapAction").value === "compare" ? "Σύγκριση" : "Συνέχεια στον έλεγχο"; };
+$("#mapOk").onclick = () => {
+  const list = tableRows(); closeModal("mapModal");
+  if ($("#mapAction").value === "compare") runCompare(list, tableCtx.file.name);
+  else { pending.push(...list); if (!curPending && !editId) loadPending(pending[0].tmp); else renderQueue(); }
+  tableCtx.done?.(); tableCtx = null;
+};
+
+// ---------- σύγκριση με myDATA ή άλλο αρχείο ----------
+let cmpMissing = [];
+function runCompare(list, fileName) {
+  list = list.filter(p => p.date && !isNaN(cents(p.net)) && cents(p.net) != null);
+  if (!list.length) return alert("Το αρχείο δεν έχει γραμμές με ημερομηνία και ποσό για σύγκριση.");
+  const dates = list.map(p => p.date).sort(), from = dates[0], to = dates.at(-1), types = new Set(list.map(p => p.type));
+  const noKey = s => String(s ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  const keyOf = (type, afm, no, date) => noKey(no) ? `${type}|${cleanAfm(afm)}|${noKey(no)}` : `${type}|${cleanAfm(afm)}|@${date}`;
+  const group = (arr, val) => { const m = new Map(); for (const x of arr) { const k = keyOf(x.type, x.afm, x.no, x.date), v = val(x);
+    const g = m.get(k) || {type: x.type, date: x.date, no: x.no, party: x.party, afm: cleanAfm(x.afm), net: 0, vat: 0, items: []};
+    g.net += v.net; g.vat += v.vat; g.items.push(x); m.set(k, g); } return m; };
+  const fileG = group(list, p => ({net: cents(p.net), vat: cents(p.vat) || 0}));
+  const appRows = rows.filter(r => r.date >= from && r.date <= to && types.has(r.type));
+  const appG = group(appRows, r => ({net: r.net, vat: r.vat}));
+  const ok = [], diff = [], missApp = [], used = new Set();
+  for (const [k, f] of fileG) {
+    let a = appG.get(k), ak = k;
+    if (!a) for (const [k2, g] of appG) if (!used.has(k2) && g.type === f.type && g.afm === f.afm && g.date === f.date && Math.abs((g.net + g.vat) - (f.net + f.vat)) <= 2) { a = g; ak = k2; break; }
+    if (!a) { missApp.push(f); continue; }
+    used.add(ak);
+    (Math.abs(a.net - f.net) > 2 || Math.abs(a.vat - f.vat) > 2 ? diff : ok).push({f, a});
+  }
+  const missFile = [...appG].filter(([k]) => !used.has(k)).map(([, g]) => g);
+  cmpMissing = missApp.flatMap(g => g.items);
+  const d = s => s ? `${s.slice(8)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "";
+  const tbl = (arr, cols) => arr.length ? `<table><tr>${cols.map(c => `<th${c[2] ? " class=n" : ""}>${c[0]}</th>`).join("")}</tr>` +
+    arr.map(x => `<tr>${cols.map(c => `<td${c[2] ? " class=n" : ""}>${c[1](x)}</td>`).join("")}</tr>`).join("") + `</table>` : `<div class=small>Κανένα.</div>`;
+  const base = [["Τύπος", g => g.type], ["Ημ/νία", g => d(g.date)], ["Αρ.", g => esc(g.no)], ["Επωνυμία", g => esc(g.party) + `<div class=sub>${esc(g.afm)}</div>`], ["Καθαρά", g => eur(g.net), 1], ["ΦΠΑ", g => eur(g.vat), 1]];
+  $("#cmpTitle").textContent = `Σύγκριση με «${fileName}» · ${d(from)} έως ${d(to)}`;
+  $("#cmpBody").innerHTML = `<div class=cmpsum><div>✓ Ταιριάζουν: <b>${ok.length}</b></div><div>⚠ Διαφορά ποσών: <b>${diff.length}</b></div><div>Λείπουν από την εφαρμογή: <b>${missApp.length}</b></div><div>Υπάρχουν μόνο στην εφαρμογή: <b>${missFile.length}</b></div></div>
+    <h4>Λείπουν από την εφαρμογή (υπάρχουν στο αρχείο)</h4>${tbl(missApp, base)}
+    ${missApp.length ? `<div class=bar style="margin-top:8px"><button id="cmpAdd">Πρόσθεσέ τα για καταχώριση (${missApp.length})</button></div>` : ""}
+    <h4>Διαφορά ποσών</h4>${tbl(diff, [["Τύπος", x => x.f.type], ["Ημ/νία", x => d(x.f.date)], ["Αρ.", x => esc(x.f.no)], ["Επωνυμία", x => esc(x.a.party || x.f.party)],
+      ["Καθαρά αρχείο", x => eur(x.f.net), 1], ["Καθαρά εφαρμογή", x => eur(x.a.net), 1], ["ΦΠΑ αρχείο", x => eur(x.f.vat), 1], ["ΦΠΑ εφαρμογή", x => eur(x.a.vat), 1]])}
+    <h4>Υπάρχουν μόνο στην εφαρμογή (δεν είναι στο αρχείο)</h4>${tbl(missFile, base)}
+    <p class=small>Συγκρίνονται μόνο τιμολόγια ίδιου τύπου μέσα στις ημερομηνίες του αρχείου. Το ταίριασμα γίνεται με ΑΦΜ και αριθμό τιμολογίου (ή ημερομηνία και σύνολο).</p>`;
+  const add = $("#cmpAdd");
+  if (add) add.onclick = () => { pending.push(...cmpMissing.map(p => ({...p, tmp: uid()}))); closeModal("cmpModal"); if (!curPending && !editId) loadPending(pending[0].tmp); else renderQueue(); toast(`Προστέθηκαν ${cmpMissing.length} για έλεγχο`); };
+  openModal("cmpModal");
+}
+$("#mapModal").addEventListener("click", e => { if (e.target.id === "mapModal") { closeModal("mapModal"); tableCtx?.done?.(); } });
+
+// ---------- λίστα εγγράφων που περιμένουν ----------
+const needsLook = p => problems(p).length || p.typeWarn || isDup({id: "", ...asRow(p)}) || pendingDup(p);
+function problems(p) {
+  const w = [], net = cents(p.net), vat = cents(p.vat);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) w.push("ημερομηνία");
+  if (!String(p.party).trim()) w.push("επωνυμία");
+  if (net == null || isNaN(net)) w.push("καθαρή αξία");
+  if (vat != null && isNaN(vat)) w.push("ΦΠΑ");
+  return w;
+}
+function renderQueue() {
+  $("#qBtns").hidden = pending.length < 2;
+  $("#qSaveAll").textContent = `Καταχώριση όλων (${pending.length})`;
+  const ci = pending.findIndex(p => p.tmp === curPending);
+  if (ci >= 0) $("#saveBtn").textContent = pending.length > 1 ? `Καταχώριση (${ci + 1} από ${pending.length})` : "Καταχώριση";
+  if (pending.length < 2) { $("#queue").innerHTML = ""; return; }
+  $("#queue").innerHTML = `<span class=small style="align-self:center">Περιμένουν:</span>` + pending.map((p, i) => {
+    const net = cents(p.net), bad = needsLook(p);
+    const label = `${i + 1}. ${p.party || p.fileName || "χωρίς όνομα"}${net != null && !isNaN(net) ? " · " + eur(net) : ""}`;
+    return `<span class="qi ${p.tmp === curPending ? "cur" : ""} ${bad ? "bad" : ""}" data-q="${p.tmp}" title="${esc(p.fileName)}">${bad ? "⚠ " : ""}${esc(label)}</span>`;
+  }).join("");
+}
+$("#queue").onclick = e => { const q = e.target.closest("[data-q]"); if (q) loadPending(q.dataset.q); };
+function showPreview(fileId) {
+  const box = $("#preview");
+  if (!fileId) { box.hidden = true; box.dataset.file = ""; $("#ed").classList.remove("withprev"); return; }
+  if (box.dataset.file === fileId) return;
+  getFileRec(fileId).then(rec => {
+    if (!rec) return;
+    urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+    $("#prevTitle").textContent = rec.name; $("#prevBody").innerHTML = fileHtml(rec);
+    box.dataset.file = fileId; box.hidden = false; $("#ed").classList.add("withprev");
+  });
+}
+$("#qClear").onclick = async () => {
+  if (!confirm(`Να απορριφθούν και τα ${pending.length} τιμολόγια που περιμένουν;`)) return;
+  const ids = pending.map(p => p.fileId); pending = []; for (const id of ids) await dropFileIfUnused(id);
+  resetForm();
+};
+$("#qSaveAll").onclick = () => {
+  const ok = pending.filter(p => !needsLook(p)), bad = pending.length - ok.length;
+  if (!ok.length) return toast("Όλα θέλουν έλεγχο ένα-ένα (με ⚠)");
+  if (!confirm(`Να καταχωρηθούν ${ok.length} τιμολόγια χωρίς έλεγχο ένα-ένα;` + (bad ? ` (${bad} με ⚠ μένουν για έλεγχο: λείπουν στοιχεία, είναι διπλά ή δεν είναι σίγουρο αν είναι έσοδο ή έξοδο)` : ""))) return;
+  let last;
+  for (const p of ok) {
+    const net = cents(p.net), rate = +p.rate, v = cents(p.vat);
+    last = makeRow({...p, id: uid(), net, rate, vat: v == null ? calcVat(net, rate) : v});
+    rows.push(last);
+  }
+  sortRows(); persist();
+  pending = pending.filter(p => !ok.includes(p));
+  selYear = +last.date.slice(0, 4); selMonth = +last.date.slice(5, 7);
+  render(); nextOrReset(); toast(`Καταχωρήθηκαν ${ok.length} τιμολόγια`);
+};
+
+// ---------- αντίγραφα ασφαλείας ----------
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function backup() {
+  const files = {};
+  for (const id of new Set(rows.map(r => r.fileId).filter(Boolean))) {
+    const rec = await idb.get(id); if (rec) files[id] = {name: rec.name, type: rec.type, data: await toB64(rec.blob)};
+  }
+  download(new Blob([JSON.stringify({app: "timologia", version: 2, rows, files})], {type: "application/json"}), `Τιμολόγια αντίγραφο ${iso(new Date())}.json`);
+  localStorage.setItem(BKEY, Date.now()); render();
+}
+$("#backupBtn").onclick = backup;
+$("#restoreBtn").onclick = () => $("#restoreFile").click();
+$("#restoreFile").onchange = async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.rows)) throw 0;
+    const ids = new Set(rows.map(r => r.id)), fresh = data.rows.filter(r => !ids.has(r.id));
+    if (!confirm(`Το αντίγραφο έχει ${data.rows.length} τιμολόγια, ${fresh.length} από αυτά λείπουν εδώ. Να προστεθούν;`)) return;
+    for (const [id, f] of Object.entries(data.files || {})) {
+      const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+      await idb.put(id, {name: f.name, type: f.type, blob: new Blob([bin], {type: f.type})});
+    }
+    rows = rows.concat(fresh.filter(r => !deleted.includes(r.id))); sortRows(); persist(); render();
+    toast(`Προστέθηκαν ${fresh.length} τιμολόγια`);
+  } catch { alert("Αυτό το αρχείο δεν είναι αντίγραφο ασφαλείας της εφαρμογής."); }
+};
+
+// ================= Excel (.xlsx) χωρίς εξωτερικές βιβλιοθήκες =================
+const XML = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const col = n => { let s = ""; for (n++; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+// στυλ: 0 κανονικό, 1 επικεφαλίδα, 2 έντονο, 3 €, 4 € έντονο σύνολο, 5 %, 6 τίτλος, 7 έντονο σύνολο κείμενο, 8 κείμενο με γραμμή
+const ST = {hdr: 1, b: 2, eur: 3, eurTot: 4, pct: 5, title: 6, tot: 7, line: 8};
+
+function sheetXml(sheet) {
+  let x = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`;
+  x += `<sheetViews><sheetView workbookViewId="0" showGridLines="0"${sheet.freeze ? "" : "/"}>` +
+       (sheet.freeze ? `<pane ySplit="${sheet.freeze}" topLeftCell="A${sheet.freeze + 1}" activePane="bottomLeft" state="frozen"/></sheetView>` : "") + `</sheetViews>`;
+  x += `<cols>` + sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("") + `</cols><sheetData>`;
+  sheet.rows.forEach((row, ri) => {
+    if (!row) return;
+    x += `<row r="${ri + 1}"${sheet.heights?.[ri] ? ` ht="${sheet.heights[ri]}" customHeight="1"` : ""}>`;
+    row.forEach((c, ci) => {
+      if (c == null) return;
+      if (typeof c !== "object") c = {v: c};
+      const r = col(ci) + (ri + 1), s = c.s ? ` s="${c.s}"` : "";
+      if (c.f != null) x += `<c r="${r}"${s}><f>${XML(c.f)}</f></c>`;
+      else if (typeof c.v === "number") x += `<c r="${r}"${s}><v>${c.v}</v></c>`;
+      else if (c.v == null || c.v === "") x += c.s ? `<c r="${r}"${s}/>` : "";
+      else x += `<c r="${r}"${s} t="inlineStr"><is><t xml:space="preserve">${XML(c.v)}</t></is></c>`;
+    });
+    x += `</row>`;
+  });
+  return x + `</sheetData><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;;\\-#,##0.00\\ &quot;€&quot;;&quot;–&quot;"/></numFmts>
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/></patternFill></fill></fills>
+<borders count="2"><border/><border><bottom style="thin"><color rgb="FFCCCCCC"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="9">
+<xf/>
+<xf fontId="2" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf fontId="1" applyFont="1"/>
+<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="1" fillId="3" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="9" borderId="1" applyNumberFormat="1" applyBorder="1"/>
+<xf fontId="3" applyFont="1"/>
+<xf fontId="1" fillId="3" applyFont="1" applyFill="1"/>
+<xf borderId="1" applyBorder="1"/>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+function monthSheet(y, m, list, title) {
+  const R = [];
+  R[0] = [{v: title || `${MONTHS[m - 1]} ${y}: τιμολόγια και ΦΠΑ`, s: ST.title}];
+  R[2] = ["Τύπος", "Ημερομηνία", "Αρ. τιμολογίου", "Προμηθευτής / Πελάτης", "ΑΦΜ", "Κατηγορία", "Καθαρή αξία", "ΦΠΑ %", "ΦΠΑ", "Σύνολο", "ΦΠΑ εκπίπτει", "Ημ/νία εξόφλησης", "Σημειώσεις"].map(v => ({v, s: ST.hdr}));
+  let r = 3;
+  for (const x of list) {
+    const n = r + 1;
+    R[r++] = [{v: x.type, s: ST.line}, {v: `${x.date.slice(8)}/${x.date.slice(5, 7)}/${x.date.slice(0, 4)}`, s: ST.line},
+      {v: x.no, s: ST.line}, {v: x.party, s: ST.line}, {v: x.afm, s: ST.line}, {v: x.cat || "", s: ST.line}, {v: x.net / 100, s: ST.eur},
+      {v: x.rate / 100, s: ST.pct}, {v: x.vat / 100, s: ST.eur}, {f: `G${n}+I${n}`, s: ST.eur},
+      {v: x.type === "Έξοδο" ? (x.nd ? "Όχι" : "Ναι") : "", s: ST.line},
+      {v: x.paid ? `${x.paid.slice(8)}/${x.paid.slice(5, 7)}/${x.paid.slice(0, 4)}` : "", s: ST.line}, {v: x.notes, s: ST.line}];
+  }
+  const last = Math.max(r, 4), rg = c => `${c}4:${c}${last}`;
+  r++;
+  const refs = {};
+  [["outNet", "Έσοδα: καθαρή αξία", `SUMIF(${rg("A")},"Έσοδο",${rg("G")})`],
+   ["outVat", "ΦΠΑ εκροών (στα έσοδα)", `SUMIF(${rg("A")},"Έσοδο",${rg("I")})`],
+   ["inNet", "Έξοδα: καθαρή αξία", `SUMIF(${rg("A")},"Έξοδο",${rg("G")})`],
+   ["inVat", "ΦΠΑ εισροών που εκπίπτει", `SUMIFS(${rg("I")},${rg("A")},"Έξοδο",${rg("K")},"Ναι")`],
+   ["ndVat", "ΦΠΑ εξόδων που δεν εκπίπτει", `SUMIFS(${rg("I")},${rg("A")},"Έξοδο",${rg("K")},"Όχι")`]].forEach(([k, label, f]) => {
+    R[r] = [null, null, null, {v: label, s: ST.b}, null, null, null, null, {f, s: ST.eur}];
+    refs[k] = `I${r + 1}`; r++;
+  });
+  R[r] = [null, null, null, {v: "ΦΠΑ για πληρωμή (+) / πιστωτικό (−)", s: ST.tot}, {v: "", s: ST.tot}, {v: "", s: ST.tot}, {v: "", s: ST.tot}, {v: "", s: ST.tot},
+          {f: `${refs.outVat}-${refs.inVat}`, s: ST.eurTot}];
+  refs.diff = `I${r + 1}`;
+  return {sheet: {rows: R, widths: [10, 12, 16, 32, 12, 22, 14, 8, 13, 14, 12, 15, 28], freeze: 3}, refs};
+}
+
+function categorySheet(y) {   // σύνοψη εξόδων και εσόδων ανά κατηγορία (τιμές, όχι τύποι)
+  const R = [], g = new Map();
+  for (const r of rows) if (r.date.startsWith(y + "-")) {
+    const k = r.type + "|" + (r.cat || "Χωρίς κατηγορία"), o = g.get(k) || {type: r.type, cat: r.cat || "Χωρίς κατηγορία", net: 0, vat: 0, n: 0};
+    o.net += r.net; o.vat += r.vat; o.n++; g.set(k, o);
+  }
+  R[0] = [{v: `Ανά κατηγορία ${y}`, s: ST.title}];
+  R[2] = ["Τύπος", "Κατηγορία", "Τιμολόγια", "Καθαρή αξία", "ΦΠΑ"].map(v => ({v, s: ST.hdr}));
+  [...g.values()].sort((a, b) => a.type.localeCompare(b.type) || b.net - a.net).forEach((o, i) =>
+    R[3 + i] = [{v: o.type, s: ST.line}, {v: o.cat, s: ST.line}, {v: o.n, s: ST.line}, {v: o.net / 100, s: ST.eur}, {v: o.vat / 100, s: ST.eur}]);
+  return {rows: R, widths: [10, 28, 11, 16, 14]};
+}
+
+const SUMHDR = ["Έσοδα (καθαρά)", "ΦΠΑ εκροών", "Έξοδα (καθαρά)", "ΦΠΑ εισροών", "ΦΠΑ για πληρωμή (+) / πιστωτικό (−)"];
+function yearSheet(y, monthRefs) {
+  const R = [];
+  R[0] = [{v: `Σύνοψη ΦΠΑ ${y}`, s: ST.title}];
+  R[2] = ["Μήνας", ...SUMHDR].map(v => ({v, s: ST.hdr}));
+  for (let m = 1; m <= 12; m++) {
+    const r = 3 + m, ref = monthRefs[m];
+    R[r - 1] = [{v: MONTHS[m - 1], s: ST.line},
+      ...["outNet", "outVat", "inNet", "inVat"].map(k => ref ? {f: `'${ref.name}'!${ref[k]}`, s: ST.eur} : {v: 0, s: ST.eur}),
+      {f: `C${r}-E${r}`, s: ST.eur}];
+  }
+  R[15] = [{v: `Σύνολο ${y}`, s: ST.tot}, ..."BCDEF".split("").map(L => ({f: `SUM(${L}4:${L}15)`, s: ST.eurTot}))];
+  R[17] = [{v: "Ανά τρίμηνο", s: ST.b}];
+  for (let q = 0; q < 4; q++)
+    R[18 + q] = [{v: `${q + 1}ο τρίμηνο`, s: ST.line}, ..."BCDEF".split("").map(L => ({f: `SUM(${L}${4 + q * 3}:${L}${6 + q * 3})`, s: ST.eur}))];
+  return {rows: R, widths: [16, 16, 15, 16, 15, 24], heights: {2: 32}};
+}
+
+function workbookXlsx(sheets) {   // sheets: [{name, sheet}]
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+    sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("") + `</Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>` +
+    sheets.map((s, i) => `<sheet name="${XML(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") + `</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+  const wbrels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("") +
+    `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const files = [["[Content_Types].xml", ct], ["_rels/.rels", rels], ["xl/workbook.xml", wb], ["xl/_rels/workbook.xml.rels", wbrels], ["xl/styles.xml", STYLES],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.sheet)])];
+  return new Blob([zip(files)], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+
+// ZIP χωρίς συμπίεση (store)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)]);
+}
+
+function buildYear(y) {
+  const sheets = [], refs = {};
+  for (let m = 1; m <= 12; m++) {
+    const key = `${y}-${String(m).padStart(2, "0")}`, list = rows.filter(r => ym(r) === key);
+    if (!list.length) continue;
+    const name = MONTHS[m - 1], ms = monthSheet(y, m, list);
+    refs[m] = {name, ...ms.refs};
+    sheets.push({name, sheet: ms.sheet});
+  }
+  return workbookXlsx([{name: `Σύνοψη ${y}`, sheet: yearSheet(y, refs)}, {name: "Ανά κατηγορία", sheet: categorySheet(y)}, ...sheets]);
+}
+$("#xlAll").onclick = () => download(buildYear(selYear), `ΦΠΑ ${selYear}.xlsx`);
+$("#xlMonth").onclick = () => {
+  const ms = periodMonths(), list = rows.filter(r => r.date.startsWith(selYear + "-") && ms.includes(+r.date.slice(5, 7)));
+  if (!list.length) return toast("Δεν υπάρχουν τιμολόγια σε αυτή την περίοδο");
+  if (viewMode === "m") {
+    const key = `${selYear}-${String(selMonth).padStart(2, "0")}`;
+    download(workbookXlsx([{name: MONTHS[selMonth - 1], sheet: monthSheet(selYear, selMonth, list).sheet}]), `ΦΠΑ ${key} ${MONTHS[selMonth - 1]}.xlsx`);
+  } else {
+    const q = Math.ceil(selMonth / 3), name = `${q}ο τρίμηνο`;
+    download(workbookXlsx([{name, sheet: monthSheet(selYear, selMonth, list, `${QN[q - 1]} ${selYear}: τιμολόγια και ΦΠΑ`).sheet}]), `ΦΠΑ ${selYear} ${name}.xlsx`);
+  }
+};
+
+// ================= Αποθήκευση σε φάκελο (τοπικά ή μέσα σε Google Drive) =================
+const fs = {dir: null, ok: false, t: 0};
+const safeName = s => String(s).replace(/[\\/:*?"<>|]/g, "_").slice(0, 120);
+async function fsWrite(dir, name, data) { const fh = await dir.getFileHandle(name, {create: true}); const w = await fh.createWritable(); await w.write(data); await w.close(); }
+async function fsReadJson() {
+  try { const fh = await fs.dir.getFileHandle("τιμολόγια.json"); return JSON.parse(await (await fh.getFile()).text()); }
+  catch (e) { if (e.name === "NotFoundError") return null; throw e; }
+}
+function mergeRemote(remote) {     // ενώνει τα τιμολόγια του φακέλου με του browser (το πιο πρόσφατο κερδίζει)
+  if (!remote || !Array.isArray(remote.rows)) return false;
+  const del = new Set([...deleted, ...(remote.deleted || [])]), map = new Map(rows.map(r => [r.id, r]));
+  const before = JSON.stringify(rows);
+  for (const r of remote.rows) { const l = map.get(r.id); if (!l || (r.u || 0) > (l.u || 0)) map.set(r.id, r); }
+  rows = [...map.values()].filter(r => !del.has(r.id)); deleted = [...del]; sortRows(); saveLocal();
+  return JSON.stringify(rows) !== before;
+}
+function fsSchedule() { if (!fs.ok) return; clearTimeout(fs.t); fs.t = setTimeout(fsSave, 700); }
+async function fsSave() {
+  if (!fs.ok) return;
+  try {
+    if (mergeRemote(await fsReadJson())) render();
+    await fsWrite(fs.dir, "τιμολόγια.json", JSON.stringify({app: "timologia", version: 3, savedAt: Date.now(), rows, deleted}, null, 1));
+    const dd = await fs.dir.getDirectoryHandle("Έγγραφα", {create: true}), have = new Set();
+    for await (const [name] of dd.entries()) have.add(name.split("__")[0]);
+    for (const id of new Set(rows.map(r => r.fileId).filter(Boolean))) if (!have.has(id)) {
+      const rec = await idb.get(id); if (rec) await fsWrite(dd, `${id}__${safeName(rec.name)}`, rec.blob);
+    }
+    const xd = await fs.dir.getDirectoryHandle("Excel", {create: true});
+    for (const y of new Set(rows.map(r => +r.date.slice(0, 4))))
+      await fsWrite(xd, `ΦΠΑ ${y}.xlsx`, buildYear(y)).catch(() => {});   // αν είναι ανοιχτό στο Excel, γράφεται την επόμενη φορά
+    localStorage.setItem(BKEY, Date.now());
+  } catch (e) { fs.ok = false; fsBadge(); toast("Δεν έγινε αποθήκευση στον φάκελο: " + e.message); }
+}
+function fsBadge() {
+  const b = $("#fsBadge");
+  if (!fs.dir) { b.hidden = true; return; }
+  b.hidden = false; b.classList.toggle("off", !fs.ok);
+  b.textContent = fs.ok ? `💾 Αποθηκεύεται στο «${fs.dir.name}»` : `⚠ Πάτα εδώ για σύνδεση με τον φάκελο «${fs.dir.name}»`;
+  $("#fsName").textContent = `Φάκελος: ${fs.dir.name}`; $("#fsOff").hidden = false;
+}
+async function fsConnect(h) {
+  fs.dir = h; fs.ok = true; await idb.put("__dir", h);
+  const changed = mergeRemote(await fsReadJson()); render(); await fsSave();
+  return changed;
+}
+$("#fsBadge").onclick = async () => {
+  if (fs.ok || !fs.dir) return;
+  if (await fs.dir.requestPermission({mode: "readwrite"}) === "granted") { await fsConnect(fs.dir); toast("Συνδέθηκε ο φάκελος"); }
+};
+$("#fsPick").onclick = async () => {
+  if (!window.showDirectoryPicker) return alert("Η αποθήκευση σε φάκελο χρειάζεται Chrome ή Edge.");
+  try { const h = await window.showDirectoryPicker({id: "timologia", mode: "readwrite"}); await fsConnect(h); toast(`Τα τιμολόγια αποθηκεύονται στο «${h.name}»`); }
+  catch (e) { if (e.name !== "AbortError") alert("Δεν έγινε σύνδεση με τον φάκελο: " + e.message); }
+};
+$("#fsOff").onclick = async () => {
+  if (!confirm("Να σταματήσει η αποθήκευση στον φάκελο; Τα αρχεία που υπάρχουν ήδη εκεί μένουν.")) return;
+  await idb.del("__dir"); fs.dir = null; fs.ok = false; $("#fsName").textContent = ""; $("#fsOff").hidden = true; render();
+};
+async function fsInit() {
+  if (!window.showDirectoryPicker) return;
+  const h = await idb.get("__dir").catch(() => null); if (!h) return;
+  fs.dir = h;
+  if (await h.queryPermission({mode: "readwrite"}) === "granted") await fsConnect(h); else render();
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal.on").forEach(m => closeModal(m.id)); });
+
+resetForm(); render(); fsInit();
+</script>
+</body>
+</html>
