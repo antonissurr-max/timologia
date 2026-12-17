@@ -1,14 +1,23 @@
 {
-  "name": "Τιμολόγια & ΦΠΑ",
-  "short_name": "Τιμολόγια",
+  "name": "Sumly",
+  "short_name": "Sumly",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f9",
-  "theme_color": "#1f3a5f",
+  "background_color": "#E9E3DB",
+  "theme_color": "#48596B",
   "lang": "el",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
